@@ -596,4 +596,23 @@ export const semaphoreSuite = (factory: (maxConcurrency: number, err?: Error) =>
     test('trying to waitForUnlock with a negative weight throws', () => {
         assert.throws(() => semaphore.waitForUnlock(-1));
     });
+
+    test('handles very large semaphore values and waiter weights without O(value) iteration', async () => {
+        const largeValue = 2147483628;
+        semaphore = factory(largeValue);
+
+        const [, release] = await semaphore.acquire(largeValue);
+        let unlocked = false;
+        const waiter = semaphore.waitForUnlock(largeValue).then(() => {
+            unlocked = true;
+        });
+
+        await clock.tickAsync(0);
+        assert.strictEqual(unlocked, false);
+
+        release();
+        await waiter;
+        assert.strictEqual(unlocked, true);
+        assert.strictEqual(semaphore.getValue(), largeValue);
+    });
 };
