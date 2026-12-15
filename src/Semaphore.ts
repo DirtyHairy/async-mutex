@@ -53,8 +53,12 @@ class Semaphore implements SemaphoreInterface {
             return Promise.resolve();
         } else {
             return new Promise((resolve) => {
-                if (!this._weightedWaiters[weight - 1]) this._weightedWaiters[weight - 1] = [];
-                insertSorted(this._weightedWaiters[weight - 1], { resolve, priority });
+                let waiters = this._weightedWaiters.get(weight);
+                if (!waiters) {
+                    waiters = [];
+                    this._weightedWaiters.set(weight, waiters);
+                }
+                insertSorted(waiters, { resolve, priority });
             });
         }
     }
@@ -110,21 +114,39 @@ class Semaphore implements SemaphoreInterface {
     }
 
     private _drainUnlockWaiters(): void {
+        if (this._weightedWaiters.size === 0) {
+            return;
+        }
+
+        const weights: Array<number> = [];
+        this._weightedWaiters.forEach((_, weight) => {
+            if (weight <= this._value) {
+                weights.push(weight);
+            }
+        });
+        weights.sort((a, b) => b - a);
+
         if (this._queue.length === 0) {
-            for (let weight = this._value; weight > 0; weight--) {
-                const waiters = this._weightedWaiters[weight - 1];
+            for (let idx = 0; idx < weights.length; idx++) {
+                const weight = weights[idx];
+                const waiters = this._weightedWaiters.get(weight);
                 if (!waiters) continue;
+                this._weightedWaiters.delete(weight);
                 waiters.forEach((waiter) => waiter.resolve());
-                this._weightedWaiters[weight - 1] = [];
             }
         } else {
             const queuedPriority = this._queue[0].priority;
-            for (let weight = this._value; weight > 0; weight--) {
-                const waiters = this._weightedWaiters[weight - 1];
+            for (let idx = 0; idx < weights.length; idx++) {
+                const weight = weights[idx];
+                const waiters = this._weightedWaiters.get(weight);
                 if (!waiters) continue;
                 const i = waiters.findIndex((waiter) => waiter.priority <= queuedPriority);
-                (i === -1 ? waiters : waiters.splice(0, i))
-                    .forEach((waiter => waiter.resolve()));
+                if (i === -1) {
+                    this._weightedWaiters.delete(weight);
+                    waiters.forEach((waiter) => waiter.resolve());
+                } else if (i > 0) {
+                    waiters.splice(0, i).forEach((waiter) => waiter.resolve());
+                }
             }
         }
     }
@@ -135,7 +157,7 @@ class Semaphore implements SemaphoreInterface {
     }
 
     private _queue: Array<QueueEntry> = [];
-    private _weightedWaiters: Array<Array<Waiter>> = [];
+    private _weightedWaiters: Map<number, Array<Waiter>> = new Map();
 }
 
 function insertSorted<T extends Priority>(a: T[], v: T) {
