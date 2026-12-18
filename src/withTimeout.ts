@@ -104,9 +104,10 @@ export function withTimeout(sync: MutexInterface | SemaphoreInterface, timeout: 
 
         isLocked: (): boolean => sync.isLocked(),
 
-        getValue: (): number => (sync as SemaphoreInterface).getValue(),
-
-        setValue: (value: number) => (sync as SemaphoreInterface).setValue(value),
+        ...(isSemaphore(sync) ? {
+            getValue: () => sync.getValue(),
+            setValue: (value: number) => sync.setValue(value),
+        } : {}),
     };
 }
 

@@ -130,6 +130,14 @@ suite('withTimeout', () => {
             });
         });
 
+        test('nested timeout wrappers accept a negative mutex priority', async () => {
+            const mutex = withTimeout(withTimeout(new Mutex(), 100), 100);
+            const release = await mutex.acquire(-1);
+            release();
+            await mutex.waitForUnlock(-1);
+            assert.strictEqual(await mutex.runExclusive(() => 'finished', -1), 'finished');
+        });
+
         suite('Mutex API', () => mutexSuite((e) => withTimeout(new Mutex(e), 500)));
     });
 
