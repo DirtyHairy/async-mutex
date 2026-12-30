@@ -98,6 +98,9 @@ export function withTimeout(sync: MutexInterface | SemaphoreInterface, timeout: 
                 ).then(() => {
                     clearTimeout(handle);
                     resolve();
+                }, (e) => {
+                    clearTimeout(handle);
+                    reject(e);
                 });
             });
         },

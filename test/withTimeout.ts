@@ -256,6 +256,24 @@ suite('withTimeout', () => {
                 assert(!semaphore.isLocked());
             });
 
+            test('waitForUnlock propagates the timeout from an inner wrapper', async () => {
+                const innerError = new Error('inner timeout');
+                const outerError = new Error('outer timeout');
+                const underlying = new Semaphore(1);
+                const [, release] = await underlying.acquire();
+                const nested = withTimeout(withTimeout(underlying, 25, innerError), 100, outerError);
+                let received: unknown;
+
+                const pending = nested.waitForUnlock().catch((e) => { received = e; });
+                await clock.tickAsync(30);
+
+                assert.strictEqual(received, innerError);
+                assert.strictEqual(clock.countTimers(), 0);
+
+                release();
+                await pending;
+            });
+
             test('waitForUnlock times out', async () => {
                 semaphore.acquire(2);
                 let state = 'PENDING';
