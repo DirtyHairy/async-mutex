@@ -593,6 +593,11 @@ export const semaphoreSuite = (factory: (maxConcurrency: number, err?: Error) =>
         assert.throws(() => semaphore.release(-1));
     });
 
+    test('trying to acquire or release with a NaN weight throws', () => {
+        assert.throws(() => semaphore.acquire(NaN));
+        assert.throws(() => semaphore.release(NaN));
+    });
+
     test('trying to waitForUnlock with a negative weight throws', () => {
         assert.throws(() => semaphore.waitForUnlock(-1));
     });
