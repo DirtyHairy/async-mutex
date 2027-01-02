@@ -15,7 +15,7 @@ export function withTimeout(sync: MutexInterface | SemaphoreInterface, timeout: 
                 weight = undefined;
                 priority = weightOrPriority;
             }
-            if (weight !== undefined && weight <= 0) {
+            if (weight !== undefined && !(weight > 0)) {
                 throw new Error(`invalid weight ${weight}: must be positive`);
             }
 
@@ -86,7 +86,7 @@ export function withTimeout(sync: MutexInterface | SemaphoreInterface, timeout: 
                 weight = undefined;
                 priority = weightOrPriority;
             }
-            if (weight !== undefined && weight <= 0) {
+            if (weight !== undefined && !(weight > 0)) {
                 throw new Error(`invalid weight ${weight}: must be positive`);
             }
 

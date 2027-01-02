@@ -22,7 +22,7 @@ class Semaphore implements SemaphoreInterface {
     constructor(private _value: number, private _cancelError: Error = E_CANCELED) {}
 
     acquire(weight = 1, priority = 0): Promise<[number, SemaphoreInterface.Releaser]> {
-        if (weight <= 0) throw new Error(`invalid weight ${weight}: must be positive`);
+        if (!(weight > 0)) throw new Error(`invalid weight ${weight}: must be positive`);
 
         return new Promise((resolve, reject) => {
             const task: QueueEntry = { resolve, reject, weight, priority };
@@ -47,7 +47,7 @@ class Semaphore implements SemaphoreInterface {
     }
 
     waitForUnlock(weight = 1, priority = 0): Promise<void> {
-        if (weight <= 0) throw new Error(`invalid weight ${weight}: must be positive`);
+        if (!(weight > 0)) throw new Error(`invalid weight ${weight}: must be positive`);
 
         if (this._couldLockImmediately(weight, priority)) {
             return Promise.resolve();
@@ -73,7 +73,7 @@ class Semaphore implements SemaphoreInterface {
     }
 
     release(weight = 1): void {
-        if (weight <= 0) throw new Error(`invalid weight ${weight}: must be positive`);
+        if (!(weight > 0)) throw new Error(`invalid weight ${weight}: must be positive`);
 
         this._value += weight;
         this._dispatchQueue();
